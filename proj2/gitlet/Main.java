@@ -1,7 +1,7 @@
 package gitlet;
 
 /** Driver class for Gitlet, a subset of the Git version-control system.
- *  @author TODO
+ *  @author t0matoOtk
  */
 public class Main {
 
@@ -10,15 +10,73 @@ public class Main {
      */
     public static void main(String[] args) {
         // TODO: what if args is empty?
+        if (args.length==0){
+            System.out.println("Please enter a command.");
+            return;
+        }
         String firstArg = args[0];
+        /*  TODO: print message "Not in an initialized Gitlet directory."
+            if a user inputs a command that requires being in an initialized Gitlet working directory
+            (i.e., one containing a .gitlet subdirectory), but is not in such a directory
+        */
         switch(firstArg) {
             case "init":
                 // TODO: handle the `init` command
+                if (args.length != 1) {System.out.println("Incorrect operands.");}
                 break;
             case "add":
                 // TODO: handle the `add [filename]` command
+                if (args.length != 2) {System.out.println("Incorrect operands.");}
+
                 break;
-            // TODO: FILL THE REST IN
+            case "commit":
+                // TODO: handle the `commit [message]` command
+                if (args.length != 2) {System.out.println("Incorrect operands.");}
+                break;
+            case "rm":
+                // TODO: handle the `rm [file name]` command
+                if (args.length != 2) {System.out.println("Incorrect operands.");}
+                break;
+            case "log":
+                // TODO: handle the `log` command
+                if (args.length != 1) {System.out.println("Incorrect operands.");}
+                break;
+            case "global-log":
+                // TODO: handle the `global-log` command
+                if (args.length != 1) {System.out.println("Incorrect operands.");}
+                break;
+            case "find":
+                // TODO: handle the `find` command
+                if (args.length != 1) {System.out.println("Incorrect operands.");}
+                break;
+            case "status":
+                // TODO: handle the `status` command
+                if (args.length != 1) {System.out.println("Incorrect operands.");}
+                break;
+            case "checkout":
+                // TODO: handle the `checkout -- [file name]` command
+                // TODO: handle the `checkout [commit id] -- [file name]` command
+                // TODO: handle the `checkout [branch name]` command
+                if (args.length != 2 && args.length != 3) {System.out.println("Incorrect operands.");};
+                break;
+            case "branch":
+                // TODO: handle the `branch [branch name]` command
+                if (args.length != 1) {System.out.println("Incorrect operands.");}
+                break;
+            case "rm-branch":
+                // TODO: handle the `rm-branch [branch name]` command
+                if (args.length != 1) {System.out.println("Incorrect operands.");}
+                break;
+            case "reset":
+                // TODO: handle the `reset [commit id]` command
+                if (args.length != 1) {System.out.println("Incorrect operands.");}
+                break;
+            case "merge":
+                // TODO: handle the `merge [branch name]` command
+                if (args.length != 1) {System.out.println("Incorrect operands.");}
+                break;
+            default:
+                System.out.println("No command with that name exists.");
         }
     }
 }
