@@ -32,7 +32,9 @@ public class Main {
             case "add":
                 // TODO: handle the `add [filename]` command
                 if (args.length != 2) {System.out.println("Incorrect operands.");}
-
+                else {
+                    Repository.add(args[1]);
+                }
                 break;
             case "commit":
                 // TODO: handle the `commit [message]` command

@@ -5,9 +5,7 @@ package gitlet;
 import java.io.File;
 import java.io.IOException;
 import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.Date; // TODO: You'll likely use this in this class
-import java.util.List;
+import java.util.*;
 
 import static gitlet.Utils.*;
 
@@ -36,9 +34,9 @@ public class Commit implements Serializable {
     /** The message of this Commit. */
     private String message;
     private Date timeStamp;
+    private TreeMap<String,Object> blobs = new TreeMap<>();
     private String parent1 = "";
     private String parent2 = "";
-    private ArrayList<Object> blobs = new ArrayList<>();
     private String hashCode;
     /* TODO: fill in the rest of this class. */
     //create the commit object with basic information
@@ -52,6 +50,7 @@ public class Commit implements Serializable {
         return readObject(CommitName, Commit.class);
     }
 
+    /*Save the commit to file*/
     public void saveCommit() {
         hashCode = generateHash();
         File commitFile = join(COMMITS_DIR,hashCode);
@@ -66,10 +65,24 @@ public class Commit implements Serializable {
     }
 
     private String generateHash() {
-        String hashBlobs = sha1();
-        return sha1(message, timeStamp.toString(),parent1, parent2, hashBlobs);
+        //hash files and map filename to hash
+        StringBuilder hashBlobs = new StringBuilder();
+        for (Map.Entry<String, Object> blob : blobs.entrySet()){
+            String hashBlob = sha1(blob.getKey());
+            blobs.put(blob.getKey(),hashBlob);
+            hashBlobs.append(hashBlob);
+        }
+        return sha1(message, timeStamp.toString(),parent1, parent2, hashBlobs.toString());
     }
-    public String getHashCode(){
+
+    /* Add file to Staged **/
+    public void addBlobs(String fileName) {
+        File f = join(CWD, fileName);
+        String content = readContentsAsString(f);
+        blobs.put(fileName,sha1(content));
+    }
+
+    public String getHashCode() {
         return hashCode;
     }
 }
