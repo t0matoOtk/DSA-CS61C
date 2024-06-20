@@ -22,7 +22,12 @@ public class Main {
         switch(firstArg) {
             case "init":
                 // TODO: handle the `init` command
-                if (args.length != 1) {System.out.println("Incorrect operands.");}
+                if (args.length != 1) {
+                    System.out.println("Incorrect operands.");
+                }
+                else {
+                    Repository.init();
+                }
                 break;
             case "add":
                 // TODO: handle the `add [filename]` command
@@ -57,7 +62,7 @@ public class Main {
                 // TODO: handle the `checkout -- [file name]` command
                 // TODO: handle the `checkout [commit id] -- [file name]` command
                 // TODO: handle the `checkout [branch name]` command
-                if (args.length != 2 && args.length != 3) {System.out.println("Incorrect operands.");};
+                if (args.length != 2 && args.length != 3) {System.out.println("Incorrect operands.");}
                 break;
             case "branch":
                 // TODO: handle the `branch [branch name]` command
