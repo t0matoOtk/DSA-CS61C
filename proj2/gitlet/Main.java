@@ -88,7 +88,10 @@ public class Main {
                 break;
             case "rm-branch":
                 // TODO: handle the `rm-branch [branch name]` command
-                if (args.length != 1) {System.out.println("Incorrect operands.");}
+                if (args.length != 2) {System.out.println("Incorrect operands.");}
+                else {
+                    Repository.removeBranch(args[1]);
+                }
                 break;
             case "reset":
                 // TODO: handle the `reset [commit id]` command

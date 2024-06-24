@@ -170,4 +170,18 @@ public class Repository {
         Info info = Info.FromFile();
         info.branches.put(branchName,info.activeBranch);
     }
+
+    public static void removeBranch(String branchName) {
+        Info info = Info.FromFile();
+        if (info.activeBranch.equals(branchName)){
+            System.out.println("Cannot remove the current branch.");
+        }
+        else if (!info.branches.containsKey(branchName)) {
+            System.out.println("A branch with that name does not exist.");
+        }
+        else {
+            info.branches.remove(branchName);
+        }
+        info.Save();
+    }
 }
