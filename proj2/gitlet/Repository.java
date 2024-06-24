@@ -1,9 +1,6 @@
 package gitlet;
 
-import jdk.jshell.execution.Util;
-
 import java.io.File;
-import java.io.IOException;
 import java.io.Serializable;
 import java.util.*;
 
@@ -73,7 +70,7 @@ public class Repository {
         }
 
         /** Save Info to file*/
-        public void Save() {
+        public void save() {
            writeObject(INFO, this);
         }
 
@@ -134,7 +131,7 @@ public class Repository {
         info.setActiveBranch("master");
 
         //4. create information file for next commit.
-        info.Save();
+        info.save();
     }
 
     /* Add the current file to staged area
@@ -154,6 +151,7 @@ public class Repository {
         else {
             info.staged.add(fileName,newBlobHash);
         }
+        info.save();
     }
 
     /* Commit
@@ -164,11 +162,13 @@ public class Repository {
         Info info = Info.FromFile();
         Commit env = Commit.FromFile(info.branches.get(info.activeBranch));
         env.saveCommit(message,new Date());
+        info.save();
     }
 
     public static void createBranch(String branchName) {
         Info info = Info.FromFile();
         info.branches.put(branchName,info.activeBranch);
+        info.save();
     }
 
     public static void removeBranch(String branchName) {
@@ -182,6 +182,6 @@ public class Repository {
         else {
             info.branches.remove(branchName);
         }
-        info.Save();
+        info.save();
     }
 }
