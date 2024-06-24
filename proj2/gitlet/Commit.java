@@ -30,59 +30,87 @@ public class Commit implements Serializable {
     public static final File GITLET_DIR = join(CWD, ".gitlet");
     /** The .commits directory. */
     public static final File COMMITS_DIR = join(GITLET_DIR, ".commits");
-
+    public static final File BLOBS_DIR = join(GITLET_DIR, ".blobs");
     /** The message of this Commit. */
     private String message;
     private Date timeStamp;
-    private TreeMap<String,Object> blobs = new TreeMap<>();
+    private TreeMap<String,String> blobs = new TreeMap<>();
     private String parent1 = "";
     private String parent2 = "";
-    private String hashCode;
+
     /* TODO: fill in the rest of this class. */
-    //create the commit object with basic information
-    public Commit(String msg, Date date){
+    //Create the Commit Object
+    public Commit(){
+
+    }
+
+    /*Read Commit from file*/
+    public static Commit FromFile(String fileName){
+        File CommitFileName = join(COMMITS_DIR, fileName);
+        return readObject(CommitFileName, Commit.class);
+    }
+
+    /* Save the commit Object to ".commits" and save all reference blobs */
+    public void saveCommit(String msg, Date date) {
         message = msg;
         timeStamp = date;
-    }
+        String commitHash = generateCommitHash();
+        for (Map.Entry<String, String> blob : blobs.entrySet()) {
+            saveBlob(blob.getKey(),blob.getValue());
+        }
 
-    public static Commit FromFile(String name){
-        File CommitName = join(COMMITS_DIR,name);
-        return readObject(CommitName, Commit.class);
-    }
-
-    /*Save the commit to file*/
-    public void saveCommit() {
-        hashCode = generateHash();
-        File commitFile = join(COMMITS_DIR,hashCode);
         try {
+            File commitFile = join(COMMITS_DIR, commitHash);
             commitFile.createNewFile();
+            Utils.writeObject(commitFile,this);
         }
         catch (IOException e){
-            System.out.println("error when create a commit");
             throw new RuntimeException(e);
         }
-        Utils.writeObject(commitFile,this);
     }
 
-    private String generateHash() {
+    /* calculate the hash of commit Object*/
+    public String generateCommitHash() {
         //hash files and map filename to hash
         StringBuilder hashBlobs = new StringBuilder();
-        for (Map.Entry<String, Object> blob : blobs.entrySet()){
-            String hashBlob = sha1(blob.getKey());
-            blobs.put(blob.getKey(),hashBlob);
-            hashBlobs.append(hashBlob);
+        for (Map.Entry<String, String> blob : blobs.entrySet()){
+            String key = blob.getKey();
+            String hashedValue = generateBlobHash(key);
+            blobs.put(blob.getKey(), hashedValue); //reset the value when changed
+            hashBlobs.append(key);
+            hashBlobs.append(hashedValue);
         }
         return sha1(message, timeStamp.toString(),parent1, parent2, hashBlobs.toString());
     }
 
-    /* Add file to Staged **/
-    public void addBlobs(String fileName) {
+
+    /*TODO: All function about blobs*/
+
+    /* Add or Change the blobs **/
+    public void addBlob(String fileName) {
         File f = join(CWD, fileName);
         String content = readContentsAsString(f);
         blobs.put(fileName,sha1(content));
     }
 
-    public String getHashCode() {
-        return hashCode;
+    /* Check if file exists in Commit,return blobHash if exist, NULL if not exists **/
+    public String getBlob(String fileName) {
+        return blobs.get(fileName);
     }
+
+    /* Generate Blob Hash*/
+    public static String generateBlobHash(String fileName) {
+        File f = join(CWD,fileName);
+        return sha1(readContentsAsString(f));
+    }
+
+    /* */
+    public void saveBlob(String fileName, String blobHash){
+        File blob = join(BLOBS_DIR,blobHash);
+        File file = join(GITLET_DIR,fileName);
+        if (!blob.exists()) {
+            writeContents(blob, (Object) readContents(file));
+        }
+    }
+
 }

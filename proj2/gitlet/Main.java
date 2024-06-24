@@ -39,6 +39,9 @@ public class Main {
             case "commit":
                 // TODO: handle the `commit [message]` command
                 if (args.length != 2) {System.out.println("Incorrect operands.");}
+                else {
+                    Repository.makeCommit(args[1]);
+                }
                 break;
             case "rm":
                 // TODO: handle the `rm [file name]` command
@@ -64,7 +67,17 @@ public class Main {
                 // TODO: handle the `checkout -- [file name]` command
                 // TODO: handle the `checkout [commit id] -- [file name]` command
                 // TODO: handle the `checkout [branch name]` command
-                if (args.length != 2 && args.length != 3) {System.out.println("Incorrect operands.");}
+//                if (args.length == 2){
+//                    Repository.checkout(args[1]);
+//                }
+//                if (args.length == 3 && args[1].equals("--")){
+//                    Repository.checkout(args[2]);
+//                }
+//                else if(args.length == 4 && args[2].equals("--")){
+//                    Repository.checkout(args[1],args[2]);
+//                }
+//                else {System.out.println("Incorrect operands.");}
+
                 break;
             case "branch":
                 // TODO: handle the `branch [branch name]` command

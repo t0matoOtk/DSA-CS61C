@@ -4,6 +4,7 @@ import jdk.jshell.execution.Util;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.Serializable;
 import java.util.*;
 
 import static gitlet.Utils.*;
@@ -29,11 +30,72 @@ public class Repository {
     public static final File CWD = new File(System.getProperty("user.dir"));
     /** The .gitlet directory. */
     public static final File GITLET_DIR = join(CWD, ".gitlet");
-    /*below are variable that should be store*/
+    /** The .blobs directory which store blobs*/
+    public static final File BLOBS = join(GITLET_DIR, ".blobs");
+    /** The .commits directory which store commits*/
+    public static final File COMMITS = join(GITLET_DIR, ".commits");
+    /** The info file*/
+    public static final File INFO = join(CWD,"info");
+
+
     /** All the branches that are tracking*/
-    private static TreeMap<String,String> branches = new TreeMap<>();
-    /** The branch we're working on*/
-    private static String activeBranch;
+    private static class Info implements Serializable {
+        /** All the Branches we generate*/
+        private TreeMap<String,String> branches = new TreeMap<>();
+        /** The branch we're working on*/
+        private String activeBranch;
+        private Staged staged = new Staged();
+        /** The staged files*/
+        public static class Staged implements Serializable{
+            private final TreeMap<String,Object> stagingArea = new TreeMap<>();
+            /*add*/
+            public void add(String fileName, String blobHash){
+                stagingArea.put(fileName, blobHash);
+            }
+
+            /*remove TODO: some more to implement*/
+            public void remove(String fileName){
+                stagingArea.remove(fileName);
+            }
+            public boolean contains(String fileName){
+                return stagingArea.containsKey(fileName);
+            }
+        }
+        
+        
+        Info() {
+
+        }
+
+        /** Read Info from file*/
+        public static Info FromFile() {
+            return readObject(INFO, Info.class);
+        }
+
+        /** Save Info to file*/
+        public void Save() {
+           writeObject(INFO, this);
+        }
+
+        public void addBranch(String branchName, String commitHash) {
+            branches.put(branchName, commitHash);
+        }
+        /** Set Active Branch
+            TODO: What if there's the branchName doesn't exsit?
+         */
+        public void setActiveBranch(String branchName) {
+            activeBranch = branchName;
+        }
+
+        public Commit getActiveCommit(){
+            String branchHash = branches.get(activeBranch);
+            return Commit.FromFile(branchHash);
+        }
+        public void clear() {
+            staged = new Staged();
+        }
+    }
+
 
 
     /* TODO: fill in the rest of this class. */
@@ -41,7 +103,7 @@ public class Repository {
     1. create a new Repository File ".gitlet"
         - create a ".blobs" to store blobs
         - create a ".commits" to store commits
-        - create a ".env" to store working environments
+        - create stagingArea
     2. Automatically make the first commit.
     3. create a master branch.
     4. Init the active branch.
@@ -50,58 +112,57 @@ public class Repository {
     * */
     public static void init(){
         //1. create file for Repository
-        File f = GITLET_DIR;
-        if (f.exists()){
+        if (GITLET_DIR.exists()){
             System.out.println("A Gitlet version-control system already exists in the current directory.");
             return;
         }
-        f.mkdir();
-        File blobs = join(GITLET_DIR, ".blobs");
-        File commits = join(GITLET_DIR, ".commits");
-        File env = join(GITLET_DIR, ".env");
-        blobs.mkdir();
-        commits.mkdir();
-        env.mkdir();
-
+        GITLET_DIR.mkdir();
+        BLOBS.mkdir();
+        COMMITS.mkdir();
 
         //2. make first commit
         Calendar calendar = Calendar.getInstance();
         calendar.set(1970, Calendar.JANUARY, 1, 0, 0);
         Date date = calendar.getTime();
-        Commit first_commit = new Commit("initial Commit", date);
-        first_commit.saveCommit();
+
+        Commit first_commit = new Commit();
+        first_commit.saveCommit("initial Commit", date);
 
         //3. create branch
-        branches.put("master",first_commit.getHashCode());
-        activeBranch = "master";
+        Info info = new Info();
+        info.addBranch("master", first_commit.generateCommitHash()); //not pretty, hash recomputed
+        info.setActiveBranch("master");
 
-        //4. init the active branch
-        File active = join(env,"active");
-        try{
-            active.createNewFile();
-            Utils.writeObject(active, first_commit);
-        }catch (IOException e){
-            throw new RuntimeException(e);
+        //4. create information file for next commit.
+        info.Save();
+    }
+
+    /* Add the current file to staged area
+    limit: should run in O(log(n)) time
+    **/
+    public static void add(String fileName) {
+        Info info = Info.FromFile();
+        Commit commit = info.getActiveCommit();
+        String oldBlobHash = commit.getBlob(fileName);
+        String newBlobHash = Commit.generateBlobHash(fileName);
+
+        if(oldBlobHash != null && oldBlobHash.equals(newBlobHash)) {
+            if (info.staged.contains(fileName)){
+                info.staged.remove(fileName);
+            }
+        }
+        else {
+            info.staged.add(fileName,newBlobHash);
         }
     }
 
-    /* add
-    add the current file to staged area
-    - if tracked replace the before blob
-    - if untracked add it to the tree;
+    /* Commit
 
-    limit: should run in O(log(n)) time
-    how do i know which old file is it when the file is modify and the hashcode has changed
-    we should only store a file when the file name is changed and the others are the same?
-    we have to store file name in Commit but not in blobs inorder to accomplish all of the above require
+    error: if no staged file "No changes added to the commit."
     **/
-    public static void add(String fileName) {
-        File f = join(CWD,fileName);
-        if (!f.exists()) {
-            System.out.println("File does not exist.");
-        }
-        Commit env = Commit.FromFile(branches.get(activeBranch));
-        env.addBlobs(fileName);
-        Utils.writeObject(f, env);
+    public static void makeCommit(String message) {
+        Info info = Info.FromFile();
+        Commit env = Commit.FromFile(info.branches.get(info.activeBranch));
+        env.saveCommit(message,new Date());
     }
 }
