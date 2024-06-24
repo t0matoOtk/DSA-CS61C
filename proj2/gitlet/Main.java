@@ -81,7 +81,10 @@ public class Main {
                 break;
             case "branch":
                 // TODO: handle the `branch [branch name]` command
-                if (args.length != 1) {System.out.println("Incorrect operands.");}
+                if (args.length != 2) {System.out.println("Incorrect operands.");}
+                else {
+                    Repository.createBranch(args[1]);
+                }
                 break;
             case "rm-branch":
                 // TODO: handle the `rm-branch [branch name]` command

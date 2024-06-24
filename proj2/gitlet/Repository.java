@@ -165,4 +165,9 @@ public class Repository {
         Commit env = Commit.FromFile(info.branches.get(info.activeBranch));
         env.saveCommit(message,new Date());
     }
+
+    public static void createBranch(String branchName) {
+        Info info = Info.FromFile();
+        info.branches.put(branchName,info.activeBranch);
+    }
 }
