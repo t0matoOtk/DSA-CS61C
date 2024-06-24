@@ -46,6 +46,9 @@ public class Main {
             case "rm":
                 // TODO: handle the `rm [file name]` command
                 if (args.length != 2) {System.out.println("Incorrect operands.");}
+                else {
+                    Repository.remove(args[1]);
+                }
                 break;
             case "log":
                 // TODO: handle the `log` command

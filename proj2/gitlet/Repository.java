@@ -42,6 +42,7 @@ public class Repository {
         /** The branch we're working on*/
         private String activeBranch;
         private Staged staged = new Staged();
+        private Removed removed = new Removed();
         /** The staged files*/
         public static class Staged implements Serializable{
             private final TreeMap<String,Object> stagingArea = new TreeMap<>();
@@ -56,6 +57,23 @@ public class Repository {
             }
             public boolean contains(String fileName){
                 return stagingArea.containsKey(fileName);
+            }
+        }
+
+        public static class Removed implements Serializable{
+            private final TreeSet<String> stagingArea = new TreeSet<>();
+            /*add*/
+            public void add(String fileName){
+                stagingArea.add(fileName);
+            }
+
+            /*remove*/
+            public void remove(String fileName){
+                stagingArea.remove(fileName);
+            }
+            /*contains*/
+            public boolean contains(String fileName){
+                return stagingArea.contains(fileName);
             }
         }
         
@@ -90,6 +108,7 @@ public class Repository {
         }
         public void clear() {
             staged = new Staged();
+            removed = new Removed();
         }
     }
 
@@ -150,6 +169,27 @@ public class Repository {
         }
         else {
             info.staged.add(fileName,newBlobHash);
+        }
+        info.save();
+    }
+
+    /*
+    if tracked and staged then unstaged, add to remove
+    if tracked and unstaged, remove
+    if
+    */
+    public static void remove(String fileName) {
+        Info info = Info.FromFile();
+        boolean inStaged = info.staged.contains(fileName);
+        boolean inCommit = info.getActiveCommit().containsBlob(fileName);
+        if (inStaged){
+            info.staged.remove(fileName);
+        }
+        if (inCommit){
+            info.removed.add(fileName);
+        }
+        if (!inCommit && !inStaged){
+            System.out.println("No reason to remove the file.");
         }
         info.save();
     }

@@ -80,7 +80,7 @@ public class Commit implements Serializable {
             hashBlobs.append(key);
             hashBlobs.append(hashedValue);
         }
-        return sha1(message, timeStamp.toString(),parent1, parent2, hashBlobs.toString());
+        return sha1(message, timeStamp.toString(), parent1, parent2, hashBlobs.toString());
     }
 
 
@@ -111,6 +111,10 @@ public class Commit implements Serializable {
         if (!blob.exists()) {
             writeContents(blob, (Object) readContents(file));
         }
+    }
+
+    public boolean containsBlob(String fileName) {
+        return blobs.containsKey(fileName);
     }
 
 }
