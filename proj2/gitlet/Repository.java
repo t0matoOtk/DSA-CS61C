@@ -170,6 +170,9 @@ public class Repository {
         else {
             info.staged.add(fileName,newBlobHash);
         }
+        if (info.removed.contains(fileName)){
+            info.removed.remove(fileName);
+        }
         info.save();
     }
 
