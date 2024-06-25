@@ -50,7 +50,7 @@ public class Commit implements Serializable {
         return readObject(CommitFileName, Commit.class);
     }
 
-    /* Save the commit Object to ".commits" and save all reference blobs */
+    /* Save the commit Object to ".commits/commitHash" and save all reference blobs */
     public void saveCommit(String msg, Date date) {
         message = msg;
         timeStamp = date;
@@ -75,10 +75,8 @@ public class Commit implements Serializable {
         StringBuilder hashBlobs = new StringBuilder();
         for (Map.Entry<String, String> blob : blobs.entrySet()){
             String key = blob.getKey();
-            String hashedValue = generateBlobHash(key);
-            blobs.put(blob.getKey(), hashedValue); //reset the value when changed
             hashBlobs.append(key);
-            hashBlobs.append(hashedValue);
+            hashBlobs.append(blob.getValue());
         }
         return sha1(message, timeStamp.toString(), parent1, parent2, hashBlobs.toString());
     }
@@ -111,6 +109,10 @@ public class Commit implements Serializable {
         if (!blob.exists()) {
             writeContents(blob, (Object) readContents(file));
         }
+    }
+
+    public void removeBlob(String fileName){
+        blobs.remove(fileName);
     }
 
     public boolean containsBlob(String fileName) {

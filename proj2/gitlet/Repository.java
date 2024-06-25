@@ -41,42 +41,8 @@ public class Repository {
         private TreeMap<String,String> branches = new TreeMap<>();
         /** The branch we're working on*/
         private String activeBranch;
-        private Staged staged = new Staged();
-        private Removed removed = new Removed();
-        /** The staged files*/
-        public static class Staged implements Serializable{
-            private final TreeMap<String,Object> stagingArea = new TreeMap<>();
-            /*add*/
-            public void add(String fileName, String blobHash){
-                stagingArea.put(fileName, blobHash);
-            }
-
-            /*remove TODO: some more to implement*/
-            public void remove(String fileName){
-                stagingArea.remove(fileName);
-            }
-            public boolean contains(String fileName){
-                return stagingArea.containsKey(fileName);
-            }
-        }
-
-        public static class Removed implements Serializable{
-            private final TreeSet<String> stagingArea = new TreeSet<>();
-            /*add*/
-            public void add(String fileName){
-                stagingArea.add(fileName);
-            }
-
-            /*remove*/
-            public void remove(String fileName){
-                stagingArea.remove(fileName);
-            }
-            /*contains*/
-            public boolean contains(String fileName){
-                return stagingArea.contains(fileName);
-            }
-        }
-        
+        private TreeSet<String> staged = new TreeSet<>();
+        private TreeSet<String> removed = new TreeSet<>();
         
         Info() {
 
@@ -107,8 +73,8 @@ public class Repository {
             return Commit.FromFile(branchHash);
         }
         public void clear() {
-            staged = new Staged();
-            removed = new Removed();
+            staged = new TreeSet<>();
+            removed = new TreeSet<>();
         }
     }
 
@@ -168,7 +134,7 @@ public class Repository {
             }
         }
         else {
-            info.staged.add(fileName,newBlobHash);
+            info.staged.add(fileName);
         }
         if (info.removed.contains(fileName)){
             info.removed.remove(fileName);
@@ -203,8 +169,20 @@ public class Repository {
     **/
     public static void makeCommit(String message) {
         Info info = Info.FromFile();
-        Commit env = Commit.FromFile(info.branches.get(info.activeBranch));
-        env.saveCommit(message,new Date());
+        Commit activeCommit = info.getActiveCommit();
+        for (String fileName : info.removed) {
+            if (activeCommit.containsBlob(fileName)) {
+                activeCommit.removeBlob(fileName);
+            }
+        }
+
+        for (String key : info.staged){
+            activeCommit.addBlob(key);
+        }
+
+        activeCommit.saveCommit(message,new Date());
+
+        //change active branch
         info.save();
     }
 
