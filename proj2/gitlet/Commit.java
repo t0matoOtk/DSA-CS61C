@@ -37,7 +37,7 @@ public class Commit implements Serializable {
     private TreeMap<String,String> blobs = new TreeMap<>();
     private String parent1 = "";
     private String parent2 = "";
-
+    public String commitHash ="";
     /* TODO: fill in the rest of this class. */
     //Create the Commit Object
     public Commit(){
@@ -52,11 +52,11 @@ public class Commit implements Serializable {
 
     /* Save the commit Object to ".commits/commitHash" and save all reference blobs */
     public void saveCommit(String msg, Date date) {
-        message = msg;
-        timeStamp = date;
-        String commitHash = generateCommitHash();
+        this.message = msg;
+        this.timeStamp = date;
+        this.commitHash = generateCommitHash();
         for (Map.Entry<String, String> blob : blobs.entrySet()) {
-            saveBlob(blob.getKey(),blob.getValue());
+            saveBlob(blob.getKey(), blob.getValue());
         }
 
         try {
@@ -81,6 +81,13 @@ public class Commit implements Serializable {
         return sha1(message, timeStamp.toString(), parent1, parent2, hashBlobs.toString());
     }
 
+    public void setParent(String parent1, String parent2) {
+        this.parent1 = parent1;
+        this.parent2 = parent2;
+    }
+    public void setParent(String parent1){
+        this.setParent(parent1,null);
+    }
 
     /*TODO: All function about blobs*/
 
@@ -118,5 +125,4 @@ public class Commit implements Serializable {
     public boolean containsBlob(String fileName) {
         return blobs.containsKey(fileName);
     }
-
 }

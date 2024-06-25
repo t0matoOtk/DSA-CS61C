@@ -68,6 +68,10 @@ public class Repository {
             activeBranch = branchName;
         }
 
+        public String getActiveCommitName(){
+            return activeBranch;
+        }
+
         public Commit getActiveCommit(){
             String branchHash = branches.get(activeBranch);
             return Commit.FromFile(branchHash);
@@ -179,10 +183,18 @@ public class Repository {
         for (String key : info.staged){
             activeCommit.addBlob(key);
         }
+        //set parent
 
+        activeCommit.setParent(activeCommit.commitHash);
         activeCommit.saveCommit(message,new Date());
-
         //change active branch
+        //new commit hash replace old commit hash
+        /*TODO: not intuitive,
+           reader might not know we change something before saving commit.
+           there is some structure might need to change,
+           maybe make the part changing Commit more Visible out side the struct.
+        */
+        info.setActiveBranch(activeCommit.commitHash);
         info.save();
     }
 
