@@ -328,4 +328,16 @@ public class Repository {
         }
         System.out.println();
     }
+
+    public static void reset(String commitId) {
+        Info info = Info.FromFile();
+        List<String> commitFiles = plainFilenamesIn(COMMITS_DIR);
+        if (commitFiles.contains(commitId)) {
+            info.addBranch(info.activeBranch, commitId);
+            info.clear();
+        }
+        else {
+            System.out.println("No commit with that id exists.");
+        }
+    }
 }
