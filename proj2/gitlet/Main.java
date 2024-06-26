@@ -53,14 +53,23 @@ public class Main {
             case "log":
                 // TODO: handle the `log` command
                 if (args.length != 1) {System.out.println("Incorrect operands.");}
+                else {
+                    Repository.printLogs();
+                }
                 break;
             case "global-log":
                 // TODO: handle the `global-log` command
                 if (args.length != 1) {System.out.println("Incorrect operands.");}
+                else {
+                    Repository.printGlobalLogs();
+                }
                 break;
             case "find":
                 // TODO: handle the `find` command
                 if (args.length != 1) {System.out.println("Incorrect operands.");}
+                else {
+                    Repository.find();
+                }
                 break;
             case "status":
                 // TODO: handle the `status` command

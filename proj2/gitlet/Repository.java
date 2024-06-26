@@ -28,25 +28,24 @@ public class Repository {
     /** The .gitlet directory. */
     public static final File GITLET_DIR = join(CWD, ".gitlet");
     /** The .blobs directory which store blobs*/
-    public static final File BLOBS = join(GITLET_DIR, ".blobs");
+    public static final File BLOBS_DIR = join(GITLET_DIR, ".blobs");
     /** The .commits directory which store commits*/
-    public static final File COMMITS = join(GITLET_DIR, ".commits");
+    public static final File COMMITS_DIR = join(GITLET_DIR, ".commits");
     /** The info file*/
     public static final File INFO = join(CWD,"info");
 
 
     /** All the branches that are tracking*/
     private static class Info implements Serializable {
+        /** File That is staged*/
+        private TreeSet<String> staged = new TreeSet<>();
+        /** File that is removed*/
+        private TreeSet<String> removed = new TreeSet<>();
         /** All the Branches we generate*/
         private TreeMap<String,String> branches = new TreeMap<>();
         /** The branch we're working on*/
         private String activeBranch;
-        private TreeSet<String> staged = new TreeSet<>();
-        private TreeSet<String> removed = new TreeSet<>();
-        
-        Info() {
 
-        }
 
         /** Read Info from file*/
         public static Info FromFile() {
@@ -58,9 +57,13 @@ public class Repository {
            writeObject(INFO, this);
         }
 
+        /*TODO: about branches */
+
+        /** Add or Change Active Branch*/
         public void addBranch(String branchName, String commitHash) {
             branches.put(branchName, commitHash);
         }
+
         /** Set Active Branch
             TODO: What if there's the branchName doesn't exsit?
          */
@@ -68,14 +71,15 @@ public class Repository {
             activeBranch = branchName;
         }
 
-        public String getActiveCommitName(){
+        public String getActiveCommitName() {
             return activeBranch;
         }
 
-        public Commit getActiveCommit(){
+        public Commit getActiveCommit() {
             String branchHash = branches.get(activeBranch);
             return Commit.FromFile(branchHash);
         }
+
         public void clear() {
             staged = new TreeSet<>();
             removed = new TreeSet<>();
@@ -103,8 +107,8 @@ public class Repository {
             return;
         }
         GITLET_DIR.mkdir();
-        BLOBS.mkdir();
-        COMMITS.mkdir();
+        BLOBS_DIR.mkdir();
+        COMMITS_DIR.mkdir();
 
         //2. make first commit
         Calendar calendar = Calendar.getInstance();
@@ -112,6 +116,7 @@ public class Repository {
         Date date = calendar.getTime();
 
         Commit first_commit = new Commit();
+
         first_commit.saveCommit("initial Commit", date);
 
         //3. create branch
@@ -184,17 +189,14 @@ public class Repository {
             activeCommit.addBlob(key);
         }
         //set parent
-
         activeCommit.setParent(activeCommit.commitHash);
-        activeCommit.saveCommit(message,new Date());
-        //change active branch
-        //new commit hash replace old commit hash
+        activeCommit.saveCommit(message,new Date()); //will recompute commitHash and save
         /*TODO: not intuitive,
            reader might not know we change something before saving commit.
            there is some structure might need to change,
            maybe make the part changing Commit more Visible out side the struct.
         */
-        info.setActiveBranch(activeCommit.commitHash);
+        info.addBranch(info.activeBranch,activeCommit.commitHash);
         info.save();
     }
 
@@ -217,4 +219,31 @@ public class Repository {
         }
         info.save();
     }
+
+    public static void printLogs(){
+        Info info = Info.FromFile();
+        Commit current = info.getActiveCommit();
+        while (current != null){
+            System.out.println("===");
+            System.out.println("commit " + current.getMessage());
+            System.out.println("Date: " + current.getTime());
+            System.out.println(current.message);
+            System.out.println();
+            current = current.getParentCommit();
+        }
+    }
+
+    public static  void printGlobalLogs(){
+        List<String> allCommitNames = plainFilenamesIn(COMMITS_DIR);
+        for (String commitName : allCommitNames){
+            Commit current = Commit.FromFile(commitName);
+            System.out.println("===");
+            System.out.println("commit " + current.getMessage());
+            System.out.println("Date: " + current.getTime());
+            System.out.println(current.message);
+            System.out.println();
+        }
+    }
+
+
 }

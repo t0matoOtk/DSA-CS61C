@@ -5,6 +5,7 @@ package gitlet;
 import java.io.File;
 import java.io.IOException;
 import java.io.Serializable;
+import java.sql.Timestamp;
 import java.util.*;
 
 import static gitlet.Utils.*;
@@ -32,18 +33,12 @@ public class Commit implements Serializable {
     public static final File COMMITS_DIR = join(GITLET_DIR, ".commits");
     public static final File BLOBS_DIR = join(GITLET_DIR, ".blobs");
     /** The message of this Commit. */
-    private String message;
-    private Date timeStamp;
+    public String message;
+    public Date timeStamp;
     private TreeMap<String,String> blobs = new TreeMap<>();
     private String parent1 = "";
     private String parent2 = "";
     public String commitHash ="";
-    /* TODO: fill in the rest of this class. */
-    //Create the Commit Object
-    public Commit(){
-
-    }
-
     /*Read Commit from file*/
     public static Commit FromFile(String fileName){
         File CommitFileName = join(COMMITS_DIR, fileName);
@@ -81,12 +76,35 @@ public class Commit implements Serializable {
         return sha1(message, timeStamp.toString(), parent1, parent2, hashBlobs.toString());
     }
 
+    /*TODO: methods of variable set and get*/
+    public String getMessage() {
+        return  message;
+    }
+
+    public Date getTime() {
+        return timeStamp;
+    }
+
     public void setParent(String parent1, String parent2) {
         this.parent1 = parent1;
         this.parent2 = parent2;
     }
+
     public void setParent(String parent1){
         this.setParent(parent1,null);
+    }
+
+
+    public Commit getParentCommit() {
+        File f = join(COMMITS_DIR,parent1);
+        return readObject(f,Commit.class);
+    }
+
+    public String getParent1() {
+        return parent1;
+    }
+    public String getParent2() {
+        return  parent2;
     }
 
     /*TODO: All function about blobs*/
