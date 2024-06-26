@@ -9,6 +9,7 @@ import java.sql.Timestamp;
 import java.util.*;
 
 import static gitlet.Utils.*;
+import static gitlet.Utils.sha1;
 
 
 /** Represents a gitlet commit object.

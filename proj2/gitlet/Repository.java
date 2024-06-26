@@ -245,5 +245,87 @@ public class Repository {
         }
     }
 
+    public static  void find(String findMessage) {
+        List<String> allCommitNames = plainFilenamesIn(COMMITS_DIR);
+        boolean hasFind = false;
+        for (String commitName : allCommitNames) {
+            Commit current = Commit.FromFile(commitName);
+            if (current.getMessage().equals(findMessage)) {
+                System.out.println(current.commitHash);
+            }
+        }
+        if(!hasFind) {
+            System.out.println("Found no commit with that message.");
+        }
+    }
 
+    public static void status() {
+        Info info = Info.FromFile();
+        System.out.println("=== Branches ===");
+        //print all branches in file and add "*" the branch if (branch == activebranchName)
+        for (Map.Entry<String,String> branch : info.branches.entrySet()) {
+            String branchName = branch.getKey();
+            if (branchName.equals(info.activeBranch)) {
+                System.out.print("*");
+            }
+            System.out.println(branchName);
+        }
+        System.out.println();
+
+        //print all Staged file by alphabet order
+        List<String> gitletFiles = plainFilenamesIn(GITLET_DIR);
+        List<String> stagedFiles = new ArrayList<>();
+        List<String> removedFiles = new ArrayList<>();
+        List<String> modificationFiles = new ArrayList<>();
+        List<String> untrackedFiles = new ArrayList<>();
+        Commit currentCommit = info.getActiveCommit();
+        if (gitletFiles != null){
+            for (String fileName : gitletFiles) {
+                if (info.staged.contains(fileName)) {
+                    stagedFiles.add(fileName);
+                }
+                else if (info.removed.contains(fileName)){
+                    removedFiles.add(fileName);
+                }
+                else if (currentCommit.containsBlob(fileName)){
+                    String modifyHash = Commit.generateBlobHash(fileName);
+                    String currentHash = currentCommit.getBlob(fileName);
+                    if (modifyHash.equals(currentHash)) {
+                        modificationFiles.add(fileName);
+                    }
+                }
+                else {
+                    untrackedFiles.add(fileName);
+                }
+            }
+        }
+        System.out.println("=== Staged Files ===");
+        for (String fileName : stagedFiles) {
+            System.out.println(fileName);
+        }
+        System.out.println();
+
+        //print all Removed file by alphabet
+        System.out.println("=== Removed Files ===");
+        for (String fileName : stagedFiles) {
+            System.out.println(fileName);
+        }
+        System.out.println();
+
+        //print file not marked
+        System.out.println("=== Modifications Not Staged For Commit ===");
+        //We should know how to go through all gitletFiles and know which have been changed
+        for (String fileName : modificationFiles) {
+            System.out.println(fileName);
+        }
+        System.out.println();
+
+        //print file not hashed
+        System.out.println("=== Untracked Files ===");
+        //We should go through all file and know which is not in Staged + origin
+        for (String fileName : untrackedFiles) {
+            System.out.println(fileName);
+        }
+        System.out.println();
+    }
 }

@@ -66,14 +66,17 @@ public class Main {
                 break;
             case "find":
                 // TODO: handle the `find` command
-                if (args.length != 1) {System.out.println("Incorrect operands.");}
+                if (args.length != 2) {System.out.println("Incorrect operands.");}
                 else {
-                    Repository.find();
+                    Repository.find(args[1]);
                 }
                 break;
             case "status":
                 // TODO: handle the `status` command
                 if (args.length != 1) {System.out.println("Incorrect operands.");}
+                else {
+                    Repository.status();
+                }
                 break;
             case "checkout":
                 // TODO: handle the `checkout -- [file name]` command
@@ -107,7 +110,10 @@ public class Main {
                 break;
             case "reset":
                 // TODO: handle the `reset [commit id]` command
-                if (args.length != 1) {System.out.println("Incorrect operands.");}
+                if (args.length != 2) {System.out.println("Incorrect operands.");}
+                else {
+                    Repository.reset(args[1]);
+                }
                 break;
             case "merge":
                 // TODO: handle the `merge [branch name]` command
