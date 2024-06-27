@@ -88,7 +88,7 @@ public class Main {
                 } else if (args.length == 3 && args[1].equals("--")) {
                     Repository.checkoutFile(args[2]);
                 } else if (args.length == 4 && args[2].equals("--")) {
-                    Repository.checkoutCommit(args[1], args[2]);
+                    Repository.checkoutCommit(args[1], args[3]);
                 } else {
                     System.out.println("Incorrect operands.");
                 }

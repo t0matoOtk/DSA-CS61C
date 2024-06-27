@@ -43,7 +43,6 @@ public class Repository {
         /** The branch we're working on*/
         private String activeBranch;
 
-
         /** Read Info from file*/
         public static Info fromFile() {
             return readObject(INFO, Info.class);
@@ -69,6 +68,7 @@ public class Repository {
         public String getActiveCommitName() {
             return activeBranch;
         }
+
         public String getActiveCommitId() {
             return branches.get(activeBranch);
         }
@@ -158,9 +158,7 @@ public class Repository {
         info.save();
     }
 
-    /* Commit
-    make a commit with message
-    **/
+    /* make a commit with given message*/
     public static void makeCommit(String message) {
         Info info = Info.fromFile();
         Commit activeCommit = info.getActiveCommit();
@@ -176,21 +174,18 @@ public class Repository {
         //set parent
         activeCommit.setParent(activeCommit.getCommitId());
         activeCommit.saveCommit(message, new Date()); //will recompute commitHash and save
-        /*TODO: not intuitive,
-           reader might not know we change something before saving commit.
-           there is some structure might need to change,
-           maybe make the part changing Commit more Visible out side the struct.
-        */
         info.addBranch(info.activeBranch, activeCommit.getCommitId());
         info.save();
     }
 
+    /*create a new NameTag on current branch*/
     public static void createBranch(String branchName) {
         Info info = Info.fromFile();
         info.branches.put(branchName, info.activeBranch);
         info.save();
     }
 
+    //remove the branch
     public static void removeBranch(String branchName) {
         Info info = Info.fromFile();
         if (info.activeBranch.equals(branchName)) {
@@ -203,6 +198,7 @@ public class Repository {
         info.save();
     }
 
+    //print all Log message traced from current message
     public static void printLogs() {
         Info info = Info.fromFile();
         Commit current = info.getActiveCommit();
@@ -216,6 +212,7 @@ public class Repository {
         }
     }
 
+    //print all message
     public static  void printGlobalLogs() {
         List<String> allCommitNames = plainFilenamesIn(COMMITS_DIR);
         for (String commitName : allCommitNames) {
@@ -228,7 +225,8 @@ public class Repository {
         }
     }
 
-    public static  void find(String findMessage) {
+    //find commit number with specific message
+    public static void find(String findMessage) {
         List<String> allCommitNames = plainFilenamesIn(COMMITS_DIR);
         boolean hasFind = false;
         for (String commitName : allCommitNames) {
@@ -242,6 +240,7 @@ public class Repository {
         }
     }
 
+    //print status of files
     public static void status() {
         Info info = Info.fromFile();
         System.out.println("=== Branches ===");
@@ -309,12 +308,14 @@ public class Repository {
         System.out.println();
     }
 
+    //replace file with blob in current Commit
     public static void checkoutFile(String fileName) {
         Info info = Info.fromFile();
         String commitId = info.getActiveCommitId();
         checkoutCommit(commitId, fileName);
     }
 
+    //replace file with blob in 'commitId' commit
     public static void checkoutCommit(String commitId, String fileName) {
         File f = join(COMMITS_DIR, commitId);
         if (!f.exists()) {
@@ -326,10 +327,11 @@ public class Repository {
         if (blobId == null) {
             System.out.println("File does not exist in that commit.");
         } else {
-            replaceFileByBlob(fileName, blobId);
+            replaceFileWithBlob(fileName, blobId);
         }
     }
 
+    //replace all file in current env with branchName commit
     public static void checkoutBranch(String branchName) {
         Info info = Info.fromFile();
         //if no branch in branches named 'branchName' print 'No such branch exists.'
@@ -372,7 +374,8 @@ public class Repository {
         }
     }
 
-    public static void replaceFileByBlob(String fileName, String blobId) {
+    //replace fileName's content with blob content
+    public static void replaceFileWithBlob(String fileName, String blobId) {
         File f = join(CWD, fileName);
         if (!f.exists()) {
             try {
