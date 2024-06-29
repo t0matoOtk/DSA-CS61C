@@ -1,7 +1,6 @@
 package gitlet;
 
 import java.io.File;
-import java.io.IOException;
 import java.io.Serializable;
 import java.util.*;
 
@@ -29,8 +28,7 @@ public class Repository {
     /** The .commits directory which store commits*/
     public static final File COMMITS_DIR = join(GITLET_DIR, ".commits");
     /** The info file*/
-    public static final File INFO = join(CWD, "info");
-
+    public static final File INFO = join(GITLET_DIR, "info");
 
     /** All the branches that are tracking*/
     private static class Info implements Serializable {
@@ -39,9 +37,10 @@ public class Repository {
         /** File that is removed*/
         private TreeSet<String> removed = new TreeSet<>();
         /** All the Branches we generate*/
-        private TreeMap<String, String> branches = new TreeMap<>();
+        private final TreeMap<String, String> branches = new TreeMap<>();
+
         /** The branch we're working on*/
-        private String activeBranch;
+        private String head;
 
         /** Read Info from file*/
         public static Info fromFile() {
@@ -53,6 +52,12 @@ public class Repository {
            writeObject(INFO, this);
         }
 
+        /* clear staged for removal and staged for addition*/
+        public void clear() {
+            staged = new TreeSet<>();
+            removed = new TreeSet<>();
+        }
+
         /*ABOUT branches */
 
         /** Add or Change Active Branch*/
@@ -60,32 +65,31 @@ public class Repository {
             branches.put(branchName, commitHash);
         }
 
-        /** Set Active Branch*/
-        public void setActiveBranch(String branchName) {
-            activeBranch = branchName;
-        }
-
-        public String getActiveCommitName() {
-            return activeBranch;
-        }
-
-        public String getActiveCommitId() {
-            return branches.get(activeBranch);
-        }
-
-        public Commit getActiveCommit() {
-            String branchHash = branches.get(activeBranch);
-            return Commit.fromFile(branchHash);
-        }
-        public String getBranch(String branchName) {
+        public String getBranchId(String branchName) {
             return branches.get(branchName);
         }
-        public void clear() {
-            staged = new TreeSet<>();
-            removed = new TreeSet<>();
+
+        public Commit getBranchCommit(String branchName) {
+            String branchId = getBranchId(branchName);
+            if (branchId == null) {
+                return null;
+            }
+            return Commit.fromFile(branchId);
+        }
+
+        //  head
+        public void setHead(String branchName) {
+            head = branchName;
+        }
+
+        public Commit getHeadCommit() {
+            return getBranchCommit(head);
+        }
+
+        public String getHeadCommitId() {
+            return getBranchId(head);
         }
     }
-
 
 
     /* init
@@ -112,8 +116,8 @@ public class Repository {
 
         //3. create branch
         Info info = new Info();
-        info.addBranch("master", firstCommit.generateCommitId()); //not pretty, hash recomputed
-        info.setActiveBranch("master");
+        info.addBranch("master", firstCommit.getCommitId());
+        info.setHead("master");
 
         //4. create information file for next commit.
         info.save();
@@ -121,20 +125,20 @@ public class Repository {
 
     /* Add the the file to staged area **/
     public static void add(String fileName) {
+    List<String> allFile = plainFilenamesIn(CWD);
+        if (!allFile.contains(fileName)){
+            System.out.println("File does not exist.");
+            return;
+        }
         Info info = Info.fromFile();
-        Commit commit = info.getActiveCommit();
-        String oldBlobHash = commit.getBlob(fileName);
-        String newBlobHash = Commit.generateBlobHash(fileName);
+        String blobId = info.getHeadCommit().getBlobId(fileName);
+        String newBlobId = Blob.generateBlobId(fileName);
 
-        if (oldBlobHash != null && oldBlobHash.equals(newBlobHash)) {
-            if (info.staged.contains(fileName)) {
-                info.staged.remove(fileName);
-            }
+        info.removed.remove(fileName);
+        if (blobId != null && blobId.equals(newBlobId)) {
+            info.staged.remove(fileName);
         } else {
             info.staged.add(fileName);
-        }
-        if (info.removed.contains(fileName)) {
-            info.removed.remove(fileName);
         }
         info.save();
     }
@@ -145,14 +149,13 @@ public class Repository {
     public static void remove(String fileName) {
         Info info = Info.fromFile();
         boolean inStaged = info.staged.contains(fileName);
-        boolean inCommit = info.getActiveCommit().containsBlob(fileName);
+        boolean inCommit = info.getHeadCommit().containsBlob(fileName);
         if (inStaged) {
             info.staged.remove(fileName);
         }
-        if (inCommit) {
+        else if (inCommit) {
             info.removed.add(fileName);
-        }
-        if (!inCommit && !inStaged) {
+        } else {
             System.out.println("No reason to remove the file.");
         }
         info.save();
@@ -161,34 +164,43 @@ public class Repository {
     /* make a commit with given message*/
     public static void makeCommit(String message) {
         Info info = Info.fromFile();
-        Commit activeCommit = info.getActiveCommit();
+        if (info.staged.isEmpty() && info.removed.isEmpty()) {
+            System.out.println("No changes added to the commit.");
+            return;
+        }
+        Commit activeCommit = info.getHeadCommit();
         for (String fileName : info.removed) {
             if (activeCommit.containsBlob(fileName)) {
                 activeCommit.removeBlob(fileName);
             }
         }
-
         for (String key : info.staged) {
             activeCommit.addBlob(key);
         }
         //set parent
         activeCommit.setParent(activeCommit.getCommitId());
         activeCommit.saveCommit(message, new Date()); //will recompute commitHash and save
-        info.addBranch(info.activeBranch, activeCommit.getCommitId());
+        info.addBranch(info.head, activeCommit.getCommitId());
+        info.clear();
         info.save();
     }
 
     /*create a new NameTag on current branch*/
     public static void createBranch(String branchName) {
         Info info = Info.fromFile();
-        info.branches.put(branchName, info.activeBranch);
-        info.save();
+        if (info.branches.containsKey(branchName)) {
+            System.out.println("A branch with that name already exists.");
+            return;
+        } else {
+            info.branches.put(branchName, info.getHeadCommitId());
+            info.save();
+        }
     }
 
     //remove the branch
     public static void removeBranch(String branchName) {
         Info info = Info.fromFile();
-        if (info.activeBranch.equals(branchName)) {
+        if (info.head.equals(branchName)) {
             System.out.println("Cannot remove the current branch.");
         } else if (!info.branches.containsKey(branchName)) {
             System.out.println("A branch with that name does not exist.");
@@ -201,14 +213,14 @@ public class Repository {
     //print all Log message traced from current message
     public static void printLogs() {
         Info info = Info.fromFile();
-        Commit current = info.getActiveCommit();
+        Commit current = info.getHeadCommit();
         while (current != null) {
             System.out.println("===");
             System.out.println("commit " + current.getCommitId());
             System.out.println("Date: " + current.getTime());
             System.out.println(current.getMessage());
             System.out.println();
-            current = current.getParentCommit();
+            current = current.getFirstParentCommit();
         }
     }
 
@@ -233,6 +245,7 @@ public class Repository {
             Commit current = Commit.fromFile(commitName);
             if (current.getMessage().equals(findMessage)) {
                 System.out.println(current.getCommitId());
+                hasFind = true;
             }
         }
         if (!hasFind) {
@@ -247,7 +260,7 @@ public class Repository {
         //print all branches in file and add "*" the branch if (branch == activebranchName)
         for (Map.Entry<String, String> branch : info.branches.entrySet()) {
             String branchName = branch.getKey();
-            if (branchName.equals(info.activeBranch)) {
+            if (branchName.equals(info.head)) {
                 System.out.print("*");
             }
             System.out.println(branchName);
@@ -255,12 +268,12 @@ public class Repository {
         System.out.println();
 
         //print all Staged file by alphabet order
-        List<String> gitletFiles = plainFilenamesIn(GITLET_DIR);
+        List<String> gitletFiles = plainFilenamesIn(CWD);
         List<String> stagedFiles = new ArrayList<>();
         List<String> removedFiles = new ArrayList<>();
         List<String> modificationFiles = new ArrayList<>();
         List<String> untrackedFiles = new ArrayList<>();
-        Commit currentCommit = info.getActiveCommit();
+        Commit currentCommit = info.getHeadCommit();
         if (gitletFiles != null) {
             for (String fileName : gitletFiles) {
                 if (info.staged.contains(fileName)) {
@@ -268,9 +281,9 @@ public class Repository {
                 } else if (info.removed.contains(fileName)) {
                     removedFiles.add(fileName);
                 } else if (currentCommit.containsBlob(fileName)) {
-                    String modifyHash = Commit.generateBlobHash(fileName);
-                    String currentHash = currentCommit.getBlob(fileName);
-                    if (modifyHash.equals(currentHash)) {
+                    String modifyHash = Blob.generateBlobId(fileName);
+                    String currentHash = currentCommit.getBlobId(fileName);
+                    if (!modifyHash.equals(currentHash)) {
                         modificationFiles.add(fileName);
                     }
                 } else {
@@ -278,6 +291,7 @@ public class Repository {
                 }
             }
         }
+
         System.out.println("=== Staged Files ===");
         for (String fileName : stagedFiles) {
             System.out.println(fileName);
@@ -286,7 +300,7 @@ public class Repository {
 
         //print all Removed file by alphabet
         System.out.println("=== Removed Files ===");
-        for (String fileName : stagedFiles) {
+        for (String fileName : removedFiles) {
             System.out.println(fileName);
         }
         System.out.println();
@@ -311,7 +325,7 @@ public class Repository {
     //replace file with blob in current Commit
     public static void checkoutFile(String fileName) {
         Info info = Info.fromFile();
-        String commitId = info.getActiveCommitId();
+        String commitId = info.getHeadCommitId();
         checkoutCommit(commitId, fileName);
     }
 
@@ -323,69 +337,58 @@ public class Repository {
             return;
         }
         Commit commit = Commit.fromFile(commitId);
-        String blobId = commit.getBlob(fileName);
+        String blobId = commit.getBlobId(fileName);
         if (blobId == null) {
             System.out.println("File does not exist in that commit.");
         } else {
-            replaceFileWithBlob(fileName, blobId);
+            Blob blob = Blob.fromFile(blobId);
+            blob.replace(fileName);
         }
     }
 
     //replace all file in current env with branchName commit
     public static void checkoutBranch(String branchName) {
         Info info = Info.fromFile();
-        //if no branch in branches named 'branchName' print 'No such branch exists.'
-        String branchId = info.getBranch(branchName);
+        String branchId = info.getBranchId(branchName);
         if (branchId == null) {
             System.out.println("No such branch exists.");
             return;
         }
-        //if current  == branchName print 'No need to checkout the current branch.'"
-        if (info.getActiveCommitId().equals(branchId)) {
+        if (info.head.equals(branchName)) {
             System.out.println("No need to checkout the current branch.");
             return;
         }
-        List<String> gitletFiles = plainFilenamesIn(GITLET_DIR);
+        List<String> gitletFiles = plainFilenamesIn(CWD);
+        Commit branch = info.getBranchCommit(branchName);
         for (String file : gitletFiles) {
-            if (!info.staged.contains(file)
+            if (branch.containsBlob(file)
+                    && !info.staged.contains(file)
                     && !info.removed.contains(file)
-                    && !info.getActiveCommit().containsBlob(file)
+                    && !info.getHeadCommit().containsBlob(file)
             ) {
                 System.out.println("There is an untracked file in the way; delete it, or add and commit it first.");
                 return;
             }
         }
-        //replace or create file that is in "branchName"
 
-        //delete all file in current commit but not in "branchName" commit
+        //replace or create file that is in "branchName"
+        assert branch != null;
+        for (String file : branch.getBlobs().keySet()) {
+            checkoutCommit(branchId, file);
+        }
 
         //change current branch to 'branchName'
-        info.setActiveBranch(branchName);
+        info.setHead(branchName);
     }
 
     public static void reset(String commitId) {
         Info info = Info.fromFile();
         List<String> commitFiles = plainFilenamesIn(COMMITS_DIR);
         if (commitFiles.contains(commitId)) {
-            info.addBranch(info.activeBranch, commitId);
+            info.addBranch(info.head, commitId);
             info.clear();
         } else {
             System.out.println("No commit with that id exists.");
         }
-    }
-
-    //replace fileName's content with blob content
-    public static void replaceFileWithBlob(String fileName, String blobId) {
-        File f = join(CWD, fileName);
-        if (!f.exists()) {
-            try {
-                f.createNewFile();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-        File b = join(BLOBS_DIR, blobId);
-        String nextContent = readContentsAsString(b);
-        writeContents(f, nextContent);
     }
 }

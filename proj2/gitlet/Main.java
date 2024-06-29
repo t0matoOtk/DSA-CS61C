@@ -36,7 +36,9 @@ public class Main {
                 break;
             case "commit":
                 //handle the `commit [message]` command
-                if (args.length != 2) {
+                if (args.length == 1) {
+                    System.out.println("Please enter a commit message.");
+                }else if (args.length != 2) {
                     System.out.println("Incorrect operands.");
                 } else {
                     Repository.makeCommit(args[1]);
@@ -127,3 +129,4 @@ public class Main {
         }
     }
 }
+//TODO: log the merge message
