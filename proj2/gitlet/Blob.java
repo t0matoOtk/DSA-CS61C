@@ -3,6 +3,7 @@ package gitlet;
 import java.io.File;
 import java.io.IOException;
 import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
 
 import static gitlet.Utils.*;
 
@@ -15,11 +16,11 @@ public class Blob implements Serializable {
     public static final File BLOBS_DIR = join(GITLET_DIR, ".blobs");
 
     private final String blobId;
-    private final byte[] content;
+    private final String content;
     Blob(String fileName) {
         File f = join(CWD, fileName);
         blobId = generateBlobId(fileName);
-        content = readContents(f);
+        content = readContentsAsString(f);
     }
 
     //read blob from blob id
@@ -60,5 +61,9 @@ public class Blob implements Serializable {
             return null;
         }
         return sha1(readContentsAsString(f));
+    }
+
+    public String getContent() {
+        return content;
     }
 }

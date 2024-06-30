@@ -17,7 +17,7 @@ import static gitlet.Utils.sha1;
  *
  *  @author t0matoOtk
  */
-public class Commit implements Serializable {
+public class Commit implements Serializable, Comparable<Commit> {
     /**
      *
      * List all instance variables of the Commit class here with a useful
@@ -63,6 +63,15 @@ public class Commit implements Serializable {
         File f = join(COMMITS_DIR, parent1);
         return readObject(f, Commit.class);
     }
+
+    public Commit getSecondParentCommit() {
+        if (parent2 == null) {
+            return null;
+        }
+        File f = join(COMMITS_DIR, parent2);
+        return readObject(f, Commit.class);
+    }
+
     public TreeMap<String, String> getBlobs() {
         return blobs;
     }
@@ -78,6 +87,9 @@ public class Commit implements Serializable {
     /*Read Commit from file*/
     public static Commit fromFile(String commitId) {
         File commitFileName = join(COMMITS_DIR, commitId);
+        if(!commitFileName.exists()){
+            return null;
+        }
         return readObject(commitFileName, Commit.class);
     }
 
@@ -87,7 +99,9 @@ public class Commit implements Serializable {
         this.timeStamp = date;
         this.commitId = generateCommitId();
         for (Map.Entry<String, String> blob : blobs.entrySet()) {
-            Blob currentBlob = new Blob(blob.getKey());
+            String fileName = blob.getKey();
+            File f = join(CWD, fileName);
+            Blob currentBlob = new Blob(fileName);
             currentBlob.save();
         }
 
@@ -126,5 +140,10 @@ public class Commit implements Serializable {
 
     public boolean containsBlob(String fileName) {
         return blobs.containsKey(fileName);
+    }
+
+    @Override
+    public int compareTo(Commit o) {
+        return this.timeStamp.compareTo(o.timeStamp);
     }
 }

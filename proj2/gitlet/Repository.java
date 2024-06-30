@@ -1,6 +1,11 @@
 package gitlet;
 
+import com.sun.source.tree.Tree;
+
+import javax.swing.*;
 import java.io.File;
+import java.io.InvalidObjectException;
+import java.io.PipedInputStream;
 import java.io.Serializable;
 import java.util.*;
 
@@ -63,6 +68,10 @@ public class Repository {
         /** Add or Change Active Branch*/
         public void addBranch(String branchName, String commitHash) {
             branches.put(branchName, commitHash);
+        }
+
+        public void removeBranch(String branchName) {
+            branches.remove(branchName);
         }
 
         public String getBranchId(String branchName) {
@@ -370,25 +379,134 @@ public class Repository {
                 return;
             }
         }
-
         //replace or create file that is in "branchName"
-        assert branch != null;
         for (String file : branch.getBlobs().keySet()) {
             checkoutCommit(branchId, file);
         }
-
         //change current branch to 'branchName'
         info.setHead(branchName);
+        info.save();
     }
 
     public static void reset(String commitId) {
         Info info = Info.fromFile();
-        List<String> commitFiles = plainFilenamesIn(COMMITS_DIR);
-        if (commitFiles.contains(commitId)) {
-            info.addBranch(info.head, commitId);
-            info.clear();
-        } else {
+        Commit branch = Commit.fromFile(commitId);
+        if (branch == null) {
             System.out.println("No commit with that id exists.");
+        } else {
+            for (String file : branch.getBlobs().keySet()) {
+                checkoutCommit(commitId, file);
+            }
+            info.addBranch(info.head, commitId);
         }
+        info.save();
+    }
+
+    public static void merge(String branchName) {
+        Info info = Info.fromFile();
+        Commit head = info.getHeadCommit();
+        Commit merged = info.getBranchCommit(branchName);
+        if (!info.removed.isEmpty() || !info.staged.isEmpty()) {
+            System.out.println("You have uncommitted changes.");
+        } else if (merged == null) {
+            System.out.println("A branch with that name does not exist.");
+        } else if (head.getCommitId().equals(merged.getCommitId())) {
+            System.out.println("Cannot merge a branch with itself.");
+        } else {
+            //detect the ancestor
+            Commit LCA = LCAcommit(head, merged);
+            if (LCA.getCommitId().equals(head.getCommitId()) ){
+                System.out.println("Current branch fast-forwarded.");
+                checkoutBranch(branchName);
+            }
+            else if (LCA.getCommitId().equals(merged.getCommitId())) {
+                System.out.println("Given branch is an ancestor of the current branch.");
+            }
+            else {
+                for (String fileName : head.getBlobs().keySet()) {
+                    if (!merged.containsBlob(fileName)
+                        && head.getBlobId(fileName).equals(LCA.getBlobId(fileName))) {
+                        info.removed.add(fileName);
+                    }
+                }
+                for (String fileName : merged.getBlobs().keySet()) {
+                    if (isUntracked(info, branchName)) {
+                        return;
+                    }
+                    String LCAFile = LCA.getBlobId(fileName);
+                    String headFile = head.getBlobId(fileName);
+                    String mergedFile = merged.getBlobId(fileName);
+                    if ((!mergedFile.equals(LCAFile) && headFile == null)
+                            || (!mergedFile.equals(LCAFile) && headFile.equals(LCAFile))) {
+                        Blob blob = Blob.fromFile(mergedFile);
+                        assert blob != null;
+                        blob.replace(fileName);
+                        info.staged.add(fileName);
+                    }
+                    else if (!mergedFile.equals(LCAFile)) {// !LCAFile.equals(headFile)
+                        String headBlobContent = Blob.fromFile(headFile).getContent();
+                        String mergedBlobContent = Blob.fromFile(mergedFile).getContent();
+                        StringBuilder afterMerged = new StringBuilder();
+                        afterMerged.append("<<<<<<< HEAD").append('\n');
+                        afterMerged.append(headBlobContent).append('\n');
+                        afterMerged.append("=======").append('\n');
+                        afterMerged.append(mergedBlobContent).append('\n');
+                        afterMerged.append(">>>>>>>");
+                        //save afterMergedContent to current file
+                        File f = join(CWD, fileName);
+                        writeObject(f, afterMerged.toString());
+                        info.staged.add(fileName);
+                    }
+                    info.save();
+                    String msg = "Merged "+ branchName + " into "+ info.head +".";
+                    makeCommit(msg);
+
+                }
+
+            }
+
+
+        }
+    }
+    private static boolean isUntracked(Info info, String branchName) {
+        List<String> gitletFiles = plainFilenamesIn(CWD);
+        Commit branch = info.getBranchCommit(branchName);
+        assert branch != null;
+        for (String file : gitletFiles) {
+            if (branch.containsBlob(file)
+                    && !info.staged.contains(file)
+                    && !info.removed.contains(file)
+                    && !info.getHeadCommit().containsBlob(file)
+            ) {
+                System.out.println("There is an untracked file in the way; delete it, or add and commit it first.");
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Commit LCAcommit(Commit commitA, Commit commitB) {
+        Map<String, Commit> visitedCommit = new HashMap<>();
+        Queue<Commit> queue = new PriorityQueue<>();
+        queue.add(commitA);
+        queue.add(commitB);
+        while (!queue.isEmpty()) {
+            Commit current = queue.poll();
+            Commit parent1 = current.getFirstParentCommit();
+            Commit parent2 = current.getSecondParentCommit();
+            if (parent1 != null) {
+                queue.add(parent1);
+            }
+            if (parent2 != null) {
+                queue.add(parent2);
+            }
+            if (visitedCommit.containsKey(current.getCommitId())) {
+                return current;
+            }
+            else {
+                visitedCommit.put(current.getCommitId(),current);
+            }
+        }
+        throw new RuntimeException("error");
     }
 }
